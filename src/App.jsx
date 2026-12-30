@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { lazy, Suspense } from 'react';
+import ApiLoading from './components/ApiLoading';
 
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
@@ -9,6 +10,7 @@ const ManagementPage = lazy(() => import('./pages/management/index'));
 export default function App() {
   return (
     <BrowserRouter>
+      <ApiLoading />
       <AuthProvider>
         <Suspense fallback={null}>
           <Routes>

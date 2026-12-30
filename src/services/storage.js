@@ -7,24 +7,38 @@ import Swal from 'sweetalert2';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'https://taiy-shop-server-vovw.onrender.com/api',
-  timeout: 10000,
 });
+
+let pendingApiRequests = 0;
+
+const notifyLoading = (isLoading) => {
+  pendingApiRequests = Math.max(0, pendingApiRequests + (isLoading ? 1 : -1));
+  window.dispatchEvent(new CustomEvent('api-loading', { detail: pendingApiRequests }));
+};
+
+export const getPendingApiRequests = () => pendingApiRequests;
 
 // Attach JWT token to every request automatically
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('om_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.apiLoadingTracked = true;
+  notifyLoading(true);
   return config;
 });
 
-// Handle timeout / network errors globally
+// Handle completed requests and network errors globally
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.config.apiLoadingTracked) notifyLoading(false);
+    return response;
+  },
   (error) => {
-    const isTimeout = error.code === 'ECONNABORTED' || error.message?.includes('timeout');
     const isNetwork = !error.response;
 
-    if (isTimeout || isNetwork) {
+    if (error.config?.apiLoadingTracked) notifyLoading(false);
+
+    if (isNetwork) {
       Swal.fire({
         icon: 'error',
         title: 'ໂຫຼດຂໍ້ມູນບໍ່ໄດ້',
